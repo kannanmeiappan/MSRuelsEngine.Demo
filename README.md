@@ -1,8 +1,10 @@
 # RulesEngine Studio
 
-A local visual workspace and JSON API for building, validating and testing workflows with [Microsoft RulesEngine](https://github.com/microsoft/RulesEngine).
+A visual workspace and API for building, validating and testing workflows with [Microsoft RulesEngine](https://github.com/microsoft/RulesEngine).
 
-Studio translates structured conditions into RulesEngine expressions. Select a workflow, edit its reusable rules, supply sample input and see which rules match. The included Purchase Approval examples demonstrate routing recommendations. Studio does not collect human approvals or execute the recommended actions.
+RulesEngine Studio translates structured conditions into structured JSON expressions. Select a workflow, edit its reusable rules, supply sample input and see which rules match. The included Purchase Approval examples demonstrate routing recommendations. Studio does not collect human approvals or execute the recommended actions.
+
+![RulesEngine studio UI](docs/Rulesengine%20editor%20UI.png)
 
 ## Tech stack
 
