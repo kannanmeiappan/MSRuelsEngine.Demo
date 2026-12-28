@@ -1,26 +1,29 @@
+using Microsoft.AspNetCore.DataProtection;
+using MSRulesEngine.Demo.Studio;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
 builder.Services.AddRazorPages();
+builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
+builder.Services.AddProblemDetails();
+builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
+builder.Services.ConfigureHttpJsonOptions(options => StudioJson.Configure(options.SerializerOptions));
+builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 256 * 1024);
+builder.Services.AddSingleton<IStudioRepository>(services =>
+{
+    var storagePath = services.GetRequiredService<IConfiguration>()["Studio:StoragePath"] ?? "App_Data/studio.json";
+    return new JsonStudioRepository(Path.GetFullPath(storagePath, builder.Environment.ContentRootPath));
+});
 
 var app = builder.Build();
+app.Services.GetRequiredService<IStudioRepository>();
 
-// Configure the HTTP request pipeline.
-if (!app.Environment.IsDevelopment())
-{
-    app.UseExceptionHandler("/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
-    app.UseHsts();
-}
-
-app.UseHttpsRedirection();
-
-app.UseRouting();
-
-app.UseAuthorization();
-
+app.UseExceptionHandler();
+app.UseStatusCodePages();
 app.MapStaticAssets();
-app.MapRazorPages()
-   .WithStaticAssets();
+app.MapRazorPages().WithStaticAssets();
+app.MapStudioApi();
 
 app.Run();
+
+public partial class Program;

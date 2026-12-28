@@ -1,10 +1,183 @@
-﻿@page
+@page
 @model IndexModel
 @{
-    ViewData["Title"] = "Home page";
+    Layout = null;
 }
-
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f9f8f5">
+    <title>RulesEngine Studio</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+    <script src="~/js/tour.js" asp-append-version="true" defer></script>
+    <script src="~/js/layout.js" asp-append-version="true" defer></script>
+    <script src="~/js/site.js" asp-append-version="true" defer></script>
+</head>
+<body>
+    <svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
+        <symbol id="i-logo" viewBox="0 0 24 24"><path d="M12 2.5 21 7.5 12 12.5 3 7.5zM3 12l9 5 9-5M3 16.5l9 5 9-5"/></symbol>
+        <symbol id="i-flow" viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="6" rx="1.3"/><rect x="2.5" y="15.5" width="6" height="6" rx="1.3"/><rect x="15.5" y="15.5" width="6" height="6" rx="1.3"/><path d="M12 8.5v3.5m-6.5 3.5V12h13v3.5"/></symbol>
+        <symbol id="i-rule" viewBox="0 0 24 24"><path d="M12 2.8 21.2 12 12 21.2 2.8 12zM9 12l2 2 4-4"/></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+        <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3.5h12l3.5 3.7V20a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1V5a1.5 1.5 0 0 1 1.5-1.5ZM8 3.5V9h8V3.5M8 21v-7h8v7"/></symbol>
+        <symbol id="i-code" viewBox="0 0 24 24"><path d="m7 6-6 6 6 6m10-12 6 6-6 6m-3-15-4 18"/></symbol>
+        <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/></symbol>
+        <symbol id="i-input" viewBox="0 0 24 24"><path d="M9 5H5v14h4m6-14h4v14h-4m-5-7h7m-3-3 3 3-3 3"/></symbol>
+        <symbol id="i-test" viewBox="0 0 24 24"><path d="M9 3h6m-5 0v7l-5 7a2.5 2.5 0 0 0 2 4h10a2.5 2.5 0 0 0 2-4l-5-7V3M8 15h8"/></symbol>
+        <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 4 13 8-13 8z"/></symbol>
+        <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+        <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+        <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+        <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5"/></symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+        <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.1 1.9c-1 .8-1.6 1.3-1.6 2.6m0 3h.01"/></symbol>
+        <symbol id="i-grip" viewBox="0 0 24 24"><path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01" stroke-width="3"/></symbol>
+    </svg>
+    <header class="topbar">
+        <a class="brand" href="/" aria-label="RulesEngine Studio home">
+            <span class="brand-mark"><svg aria-hidden="true"><use href="#i-logo"></use></svg></span>
+            <span>RulesEngine <strong>Studio</strong></span>
+        </a>
+        <button class="icon-button help-button" id="workspace-help" aria-label="Show workspace tour" title="Show workspace tour" aria-haspopup="dialog" aria-controls="workspace-tour"><svg aria-hidden="true"><use href="#i-help"></use></svg></button>
+    </header>
+    <div class="workspace">
+        <aside class="library" id="library-panel" aria-label="Workflow and rule library">
+            <section class="library-section" id="workflow-library">
+                <div class="library-heading">
+                    <h2>Workflows</h2>
+                    <button class="icon-button" id="new-workflow" title="New workflow" aria-label="New workflow"><svg aria-hidden="true"><use href="#i-plus"></use></svg></button>
+                </div>
+                <nav id="workflows" aria-label="Workflows"></nav>
+            </section>
+            <section class="library-section" id="rule-library">
+                <div class="library-heading">
+                    <h2>Rule library</h2>
+                    <button class="icon-button" id="new-rule" title="New rule" aria-label="New rule"><svg aria-hidden="true"><use href="#i-plus"></use></svg></button>
+                </div>
+                <nav id="rules" aria-label="Rules"></nav>
+            </section>
+            <div class="library-footer"><svg aria-hidden="true"><use href="#i-logo"></use></svg> </div>
+        </aside>
+        <div class="panel-resizer library-resizer" id="library-resizer" role="separator" tabindex="0"
+             aria-label="Resize library" title="Drag to resize the library" aria-orientation="vertical" aria-controls="library-panel"></div>
+        <main class="main">
+            <header class="work-header">
+                <div class="work-title">
+                    <span class="title-icon"><svg aria-hidden="true"><use href="#i-flow"></use></svg></span>
+                    <div><h1 id="workflow-title">Loading workspace…</h1><p id="workflow-description"></p></div>
+                </div>
+                <div class="work-actions" id="workflow-actions">
+                    <button class="button secondary" id="validate"><svg aria-hidden="true"><use href="#i-check"></use></svg> Validate</button>
+                    <button class="button primary" id="save-workflow"><svg aria-hidden="true"><use href="#i-save"></use></svg> Save workflow</button>
+                </div>
+            </header>
+            <div class="work-tabs">
+                <div class="tabs" aria-label="Workspace views">
+                    <button id="canvas-tab" class="tab" aria-pressed="true"><svg aria-hidden="true"><use href="#i-flow"></use></svg> Canvas</button>
+                    <button id="json-tab" class="tab" aria-pressed="false"><svg aria-hidden="true"><use href="#i-code"></use></svg> Rules JSON</button>
+                    <button id="sample-tab" class="tab" aria-pressed="false"><svg aria-hidden="true"><use href="#i-input"></use></svg> Sample Data</button>
+                </div>
+                <span id="save-status" class="save-status"></span>
+            </div>
+            <div class="feedback" id="feedback" role="status" hidden></div>
+            <div class="stage">
+                <section id="canvas-view" class="canvas" aria-label="Workflow canvas">
+                    <div class="canvas-toolbar" id="canvas-actions">
+                        <button id="workflow-settings" class="button surface"><svg aria-hidden="true"><use href="#i-tune"></use></svg> Workflow settings</button>
+                        <button id="associate" class="button surface"><svg aria-hidden="true"><use href="#i-plus"></use></svg> Add rule</button>
+                    </div>
+                    <div class="diagram-scroll">
+                        <div id="diagram" class="diagram">
+                            <svg id="connections" class="connections" aria-hidden="true"></svg>
+                            <button id="input-node" class="input-node" title="Inspect input fields">
+                                <span class="input-icon"><svg aria-hidden="true"><use href="#i-input"></use></svg></span>
+                                <span><strong>Workflow input</strong><small id="input-fields">No fields</small></span>
+                            </button>
+                            <div id="nodes" class="nodes"></div>
+                        </div>
+                    </div>
+                    <div class="canvas-footer"><span><i></i> <span id="rule-count">0 rules</span></span><span id="canvas-hint">Rules evaluate independently</span></div>
+                </section>
+                <section id="json-view" class="json-view" aria-label="Rules JSON" hidden>
+                    <div class="json-toolbar">
+                        <h2>Generated workflow</h2>
+                        <button id="copy-json" class="button secondary" disabled><svg aria-hidden="true"><use href="#i-copy"></use></svg> Copy JSON</button>
+                    </div>
+                    <pre class="json-code" id="engine-json" tabindex="0"></pre>
+                </section>
+                <section id="sample-view" class="json-view" aria-label="Sample Data" hidden>
+                    <div class="json-toolbar">
+                        <h2>Sample input</h2>
+                        <div class="json-actions">
+                            <button id="edit-sample" class="button secondary">Edit sample</button>
+                            <button id="copy-sample" class="button secondary" disabled><svg aria-hidden="true"><use href="#i-copy"></use></svg> Copy JSON</button>
+                        </div>
+                    </div>
+                    <pre class="json-code" id="sample-json" tabindex="0"></pre>
+                </section>
+                <aside class="inspector" aria-labelledby="inspector-title">
+                    <div class="inspector-bar" id="inspector-heading"><svg aria-hidden="true"><use href="#i-tune"></use></svg><h2 id="inspector-title">Properties</h2></div>
+                    <div id="properties" class="properties"></div>
+                    <div id="rule-actions" class="rule-actions" hidden></div>
+                </aside>
+            </div>
+            <section class="test-panel" aria-labelledby="test-title">
+                <div class="panel-resizer test-resizer" id="test-resizer" role="separator" tabindex="0"
+                     aria-label="Resize test panel" title="Drag to resize the test panel" aria-orientation="horizontal" aria-controls="test-body"></div>
+                <div class="test-header" id="test-heading">
+                    <div class="test-title"><span class="test-icon"><svg aria-hidden="true"><use href="#i-test"></use></svg></span><h2 id="test-title">Test workflow</h2></div>
+                    <div class="test-actions">
+                        <button class="button primary" id="run-test"><svg aria-hidden="true"><use href="#i-play"></use></svg> Run test</button>
+                        <button class="icon-button collapse" id="toggle-test" aria-label="Collapse test panel" aria-controls="test-body" aria-expanded="true"><svg aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+                    </div>
+                </div>
+                <div id="test-body" class="test-body">
+                    <div class="test-input">
+                        <div class="test-label"><label for="sample">Sample input</label><div class="test-input-actions">
+                            <button class="text-button" id="generate-sample">Use field defaults</button>
+                            <button class="text-button" id="open-test-cases">Test cases</button>
+                        </div></div>
+                        <textarea id="sample" rows="4" spellcheck="false" autocomplete="off"></textarea>
+                    </div>
+                    <div class="test-results">
+                        <div class="test-label"><span>Evaluation results</span><span id="result-count" aria-live="polite"></span></div>
+                        <div id="results" class="results"></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+    <section class="workspace-tour" id="workspace-tour" role="dialog" aria-labelledby="tour-title" aria-describedby="tour-step tour-description" tabindex="-1" hidden>
+        <div class="tour-heading"><span id="tour-step"></span><button class="icon-button" id="tour-close" aria-label="Close workspace tour" title="Close workspace tour"><svg aria-hidden="true"><use href="#i-close"></use></svg></button></div>
+        <div aria-live="polite">
+            <h2 id="tour-title"></h2>
+            <p id="tour-description"></p>
+        </div>
+        <div class="tour-actions"><button class="text-button" id="tour-back" hidden>Back</button><button class="button primary" id="tour-next">OK</button></div>
+    </section>
+    <dialog id="associate-dialog" aria-labelledby="associate-title">
+        <div class="dialog-heading"><h2 id="associate-title">Add a rule</h2><form method="dialog" asp-antiforgery="false"><button class="icon-button" aria-label="Close"><svg aria-hidden="true"><use href="#i-close"></use></svg></button></form></div>
+        <div id="association-list"></div>
+        <button id="create-associated" class="button secondary"><svg aria-hidden="true"><use href="#i-plus"></use></svg> Create a rule</button>
+    </dialog>
+    <dialog id="test-cases-dialog" class="case-dialog" aria-labelledby="case-title">
+        <div class="dialog-heading"><h2 id="case-title">Test cases</h2><form method="dialog" asp-antiforgery="false"><button class="icon-button" aria-label="Close"><svg aria-hidden="true"><use href="#i-close"></use></svg></button></form></div>
+        <div class="case-details">
+            <label class="field"><span class="field-label">Saved test case</span><select id="case-list" class="field-input"></select></label>
+            <label class="field"><span class="field-label">Test case name</span><input id="case-name" class="field-input" maxlength="100"></label>
+        </div>
+        <p id="case-feedback" class="case-feedback" role="status" hidden></p>
+        <div id="case-groups" class="case-groups"></div>
+        <button class="text-button" id="case-add-group"><svg aria-hidden="true"><use href="#i-plus"></use></svg><span></span></button>
+        <div class="case-actions">
+            <button class="text-button text-danger" id="case-delete" hidden>Delete test case</button>
+            <button class="button secondary" id="case-use">Use in test</button>
+            <button class="button primary" id="case-save"><svg aria-hidden="true"><use href="#i-save"></use></svg> Save test case</button>
+        </div>
+    </dialog>
+    <noscript>Enable JavaScript to use the visual editor.</noscript>
+</body>
+</html>
