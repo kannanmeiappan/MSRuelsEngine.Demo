@@ -1,34 +1,111 @@
 # RulesEngine Studio
 
-RulesEngine Studio is a local visual editor for reusable rules and workflows. Build conditions, group them with AND or OR, validate a workflow, and test it against sample JSON. The seeded Purchase Approval workflow returns routing recommendations.
+A local visual workspace and JSON API for building, validating and testing workflows with [Microsoft RulesEngine](https://github.com/microsoft/RulesEngine).
+
+Studio translates structured conditions into RulesEngine expressions. Select a workflow, edit its reusable rules, supply sample input and see which rules match. The included Purchase Approval examples demonstrate routing recommendations. Studio does not collect human approvals or execute the recommended actions.
+
+## Tech stack
+
+| Layer | Technology |
+| --- | --- |
+| Runtime and backend | .NET 10, C#, ASP.NET Core |
+| Workspace | Razor Pages |
+| Visual editor | Vanilla JavaScript, CSS and SVG |
+| HTTP APIs | ASP.NET Core Minimal APIs |
+| Rule evaluation | Microsoft RulesEngine 6.0.1 |
+| Serialization and storage | System.Text.Json, local JSON file |
+| Testing | xUnit, ASP.NET Core WebApplicationFactory |
+
+## Architecture at a glance
+
+```mermaid
+flowchart TB
+    subgraph Browser["Browser · Razor workspace"]
+        Studio["Visual editor<br/>Rules, canvas and test panel"]
+    end
+
+    subgraph App["ASP.NET Core · Studio application"]
+        API["Minimal APIs<br/>Rules · Workflows · Test cases"]
+        Validate["StudioValidator<br/>Validate definitions and build expressions"]
+        Evaluate["StudioEvaluator<br/>Bind typed inputs and collect results"]
+        Repo["JSON repository<br/>Persist definitions and references"]
+
+        API -->|"Validate draft"| Validate
+        API -->|"Run test"| Evaluate
+        API -->|"Read / write"| Repo
+        Evaluate -->|"Compile workflow"| Validate
+    end
+
+    subgraph Runtime["Rule runtime"]
+        Engine["Microsoft RulesEngine<br/>Parse and evaluate expressions"]
+    end
+
+    subgraph Storage["Local storage"]
+        Store[("App_Data / studio.json")]
+    end
+
+    Studio -->|"JSON requests"| API
+    Validate -.->|"Expression checks"| Engine
+    Evaluate -->|"Execute workflow"| Engine
+    Repo -->|"Atomic file replacement"| Store
+
+    classDef browser fill:#e0f2fe,stroke:#0369a1,color:#0c4a6e,stroke-width:2px
+    classDef api fill:#ede9fe,stroke:#6d28d9,color:#3b0764,stroke-width:2px
+    classDef service fill:#f5f3ff,stroke:#8b5cf6,color:#3b0764
+    classDef runtime fill:#dcfce7,stroke:#15803d,color:#14532d,stroke-width:2px
+    classDef store fill:#fef3c7,stroke:#b45309,color:#78350f,stroke-width:2px
+    class Studio browser
+    class API api
+    class Validate,Evaluate,Repo service
+    class Engine runtime
+    class Store store
+```
+
+The visual editor sends structured definitions and sample inputs to the APIs. Validation builds the engine workflow, and evaluation binds the required input values before calling RulesEngine. The repository stores reusable definitions and test cases in a local JSON file. Evaluation results return to the browser for display on the canvas.
+
+## What you can do
+
+- Create, edit and delete rules, workflows and reusable test cases.
+- Build comparisons and nested AND/OR groups in the visual editor.
+- Attach and reorder rules on the workflow canvas.
+- Validate a draft and inspect the generated RulesEngine workflow JSON.
+- Test saved workflows or unsaved edits with flat or named JSON inputs.
+- Inspect each rule's result and highlight matching rules on the canvas.
+
+## Requirements
+
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+- A modern browser
+- NuGet access to restore dependencies on the first build
 
 ## Run locally
 
-Install the .NET 10 SDK and use a current browser. NuGet access is required for the initial restore.
+From the repository root, run
 
-~~~sh
+```sh
 dotnet restore MSRulesEngine.Demo.slnx
 dotnet run --project MSRulesEngine.Demo.csproj --launch-profile http
-~~~
+```
 
-Open [localhost:5210](http://localhost:5210/). The first run creates the JSON store and seeds the Purchase Approval examples. To use a separate store, set the configuration key `Studio:StoragePath` or the environment variable `Studio__StoragePath`. Relative paths resolve from the application content root.
+Open [http://localhost:5210](http://localhost:5210/). The HTTP launch profile binds to localhost. On first startup, Studio creates `App_Data/studio.json` and seeds the example workflows and test cases.
 
-## Workspace walkthrough
+To use a different store, set `Studio:StoragePath` in configuration or use the `Studio__StoragePath` environment variable. Relative paths resolve from the application content root.
 
-1. Select **Purchase Approval** or use **+** next to **Workflows**. Open **Workflow settings** to edit the name and description or delete a saved workflow.
-2. Select a rule in the library or on the canvas. Edit its messages and conditions in **Properties**. Use **Convert to group** and select **ALL · AND** or **ANY · OR** to combine comparisons. **Save rule** updates the reusable rule in every workflow that references it.
-3. Drag a rule from the library onto the canvas to attach it. Drag a card to either side of another card to reorder it, or use the move controls in **Properties**. **Add rule** also attaches a library rule or creates a new one. Save the workflow to persist its associations and card order.
-4. Select **Validate** to see workflow issues and **Rules JSON** to inspect the generated Microsoft RulesEngine definition. Validation and test runs include unsaved workflow changes and edits to associated saved rules. Create a new rule before including it in a workflow.
-5. Open **Sample Data** to inspect or copy the current test input. Use **Edit sample** to update it in the test panel, then select **Run test**. **Use field defaults** fills in starter values from the attached rules. Matching nodes turn green. Select a result row to see its details in **Properties**.
-6. Use **Save workflow** to save its metadata and association list. Use **Save rule** for each reusable rule you edited.
-7. Open **Test cases** to save a reusable sample, edit its parameters, or load an existing case. Use **Use named groups** to organize the sample into named inputs.
+## Explore the workspace
 
-The first visit opens a short tour. Select **?** in the top bar to replay it.
-Drag the divider beside the library or above the test panel to resize it. You can also focus a divider and use the arrow keys. Double-click it to reset the size.
+1. Select **Purchase Approval** in the workflow library. Choose a rule on the canvas to edit its conditions and its **On match** and **On no match** messages in **Properties**.
+2. Drag a rule from the library onto the canvas, or select **Add rule**. Reorder cards by dragging them or using the move controls in **Properties**.
+3. Select **Validate** to check the draft. Open **Rules JSON** to inspect the generated engine definition.
+4. Enter `{"Amount":800}` in **Sample input** and select **Run test**. Matching rules turn green. Select a result to inspect its details.
+5. Select **Save rule** to persist changes to a reusable rule. Select **Save workflow** to persist workflow details and the ordered rule associations.
 
-Try these Purchase Approval inputs with the case-sensitive field name `Amount`.
+Select **?** to replay the guided tour. The dividers beside the library and above the test panel can be dragged or adjusted with the arrow keys. Double-click a divider to reset its size.
 
-| Sample input | Matching outcome |
+### Purchase Approval
+
+The basic example uses a flat input object with the case-sensitive field `Amount`.
+
+| Input | Matching routing recommendation |
 | --- | --- |
 | `{"Amount":800}` | Auto-approve |
 | `{"Amount":1000}` | Manager approval required |
@@ -36,105 +113,132 @@ Try these Purchase Approval inputs with the case-sensitive field name `Amount`.
 | `{"Amount":10000}` | Manager approval required |
 | `{"Amount":12000}` | Manager and Finance approval required |
 
-### Finance Manager example
+The manager rule includes both boundary values. **Use field defaults** generates starter values such as zero for numbers. Edit the sample amount to try a different route.
 
-Open **Purchase Approval · Finance Manager** for a six-condition routing rule. It requires all four checks below, plus either capital equipment or a cross-border purchase.
+### Purchase Approval decision flow
 
-- Purchase amount is greater than 10,000.
-- Budget is available.
-- At least two vendor quotes were collected.
-- The vendor is approved.
+The cross-functional flow below shows how a consuming approval application could use Studio's routing recommendations.
 
-Under **Test cases**, load **Finance Manager · Capital equipment** and select **Run test** to see a match. Then run **Finance Manager · Domestic services** to see a miss. Both cases have the same amount, quote count, budget, and vendor approval. Their purchase type differs. Studio adds this example and its two test cases once when opening an older store.
+![Purchase Approval cross-functional swimlane](docs/Purchase%20Approval%20Swimlane.svg)
 
-## Architecture and storage
+Each horizontal lane owns its activities. The application sends the request to RulesEngine, receives the matching rule and determines the approval route. Requests requiring review go to the manager and, when required, Finance. The application records the outcome and makes the status available to the requester.
 
-- **Razor Pages and vanilla JavaScript** render and operate the workspace. The test panel and canvas use the same server evaluation response.
-- **ASP.NET Core APIs** own definition validation and persistence. A workflow stores an ordered list of rule GUIDs. At evaluation time, each reference expands into a Microsoft RulesEngine `Rule` in a single engine `Workflow`. Each rule evaluates independently, so several rules can match.
-- **Microsoft RulesEngine 6.0.1** checks the generated workflow and parses its lambda expressions against declared field types during validation. It evaluates those expressions against named values during test runs. Each input field `FieldName` maps to a parameter named `field_FieldName`. The browser shows results returned by the engine.
+The human review and status updates are proposed consuming-application behavior. Studio itself evaluates rules and returns recommendations. It does not assign approvers or record human decisions.
 
-The default store is `App_Data/studio.json`. Its root object contains `rules`, `workflows`, and `testCases` arrays. Older stores load with an empty test case library. A saved case has an `id`, a `name`, and an `input` containing its full sample. Cases are reusable across workflows. Each item has a server-assigned GUID in `id`. Appends, updates and deletions write and flush a temporary file before atomically replacing the live file. A single process serializes mutations and checks references in the same transaction. Existing invalid files cause startup to fail so existing data can be recovered. To back up the workspace, copy the JSON store. To restore or point to another store, stop the app first. Use one running Studio process per store.
+### Named inputs and grouped conditions
 
-## API
+Select **Purchase Approval · Finance Manager** to explore a rule with six comparisons. It requires a purchase amount above 10,000, available budget, at least two quotes and an approved vendor. It also requires either capital equipment or a cross-border purchase.
 
-Send JSON with `Content-Type: application/json`. Omit `id` on creation. On update, omit it or match the route identifier.
+Open **Test cases** and load **Finance Manager · Capital equipment**, then select **Use in test** and **Run test**. The rule matches. Repeat with **Finance Manager · Domestic services** to see a non-match.
 
-| Method and path | Body | Success |
+A named sample can also be entered as JSON
+
+```json
+[
+  {
+    "InputRuleName": "purchase",
+    "Parameters": {
+      "Amount": 12000,
+      "BudgetAvailable": true,
+      "QuoteCount": 2,
+      "Category": "Capital equipment",
+      "IsCrossBorder": false
+    }
+  },
+  {
+    "InputRuleName": "vendor",
+    "Parameters": { "IsApproved": true }
+  }
+]
+```
+
+**Test cases** stores the whole sample as one reusable case. The condition builder can select fields from the loaded sample, including nested named fields such as `requester.Profile.IsActive`.
+
+## How it works
+
+| Component | Responsibility |
+| --- | --- |
+| `Pages/` and `wwwroot/` | Razor workspace, visual editor, test panel and browser interactions |
+| `Studio/Definitions.cs` | Studio's rule, workflow, condition and test-case contracts |
+| `Studio/StudioValidator.cs` | Validates definitions and generates typed RulesEngine expressions |
+| `Studio/StudioEvaluator.cs` and `InputPayload.cs` | Resolve sample fields and run the generated workflow through RulesEngine |
+| `Studio/StudioApi.cs` | Maps the JSON API endpoints |
+| `Studio/Repository.cs` | JSON persistence, reference-safe updates and seeded examples |
+| `tests/Studio.Tests/` | Integration tests for the HTTP API and persistence |
+
+A workflow stores an ordered list of rule IDs. Studio expands those references into a RulesEngine workflow when validating or evaluating. Rules evaluate independently, so multiple rules can match. Canvas order controls the displayed and returned order and does not establish first-match routing. Updating a reusable rule affects every saved workflow that references it.
+
+## API reference
+
+All paths are relative to `http://localhost:5210`. Send JSON with `Content-Type: application/json` for requests with a body. Omit `id` on creation. On update, omit it or match the route ID.
+
+### Resources
+
+| Method | Path | Purpose |
 | --- | --- | --- |
-| `GET /api/rules` | — | `200` rule array |
-| `GET /api/rules/{id}` | — | `200` rule |
-| `POST /api/rules` | Rule definition | `201` rule and Location header |
-| `PUT /api/rules/{id}` | Full rule definition | `200` updated rule |
-| `DELETE /api/rules/{id}` | — | `204` |
-| `GET /api/workflows` | — | `200` workflow array |
-| `GET /api/workflows/{id}` | — | `200` workflow |
-| `POST /api/workflows` | Workflow definition | `201` workflow and Location header |
-| `PUT /api/workflows/{id}` | Full workflow definition | `200` updated workflow |
-| `DELETE /api/workflows/{id}` | — | `204` |
-| `POST /api/workflows/validate` | Workflow definition with optional `ruleOverrides` | `200` validation report |
-| `POST /api/workflows/{id}/evaluate` | `{"input":...}` or `{"testCaseId":"..."}` | `200` evaluation report |
-| `POST /api/workflows/evaluate` | Draft `workflow` with `input` or `testCaseId` | `200` evaluation report |
-| `GET /api/test-cases` | — | `200` test case array |
-| `GET /api/test-cases/{id}` | — | `200` test case |
-| `POST /api/test-cases` | `{"name":"...","input":...}` | `201` test case and Location header |
-| `PUT /api/test-cases/{id}` | Full test case | `200` updated test case |
-| `DELETE /api/test-cases/{id}` | — | `204` |
+| GET | `/api/rules` | List rules |
+| GET | `/api/rules/{id}` | Read a rule |
+| POST | `/api/rules` | Create a rule |
+| PUT | `/api/rules/{id}` | Replace a rule |
+| DELETE | `/api/rules/{id}` | Delete an unreferenced rule |
+| GET | `/api/workflows` | List workflows |
+| GET | `/api/workflows/{id}` | Read a workflow |
+| POST | `/api/workflows` | Create a workflow |
+| PUT | `/api/workflows/{id}` | Replace workflow details and rule order |
+| DELETE | `/api/workflows/{id}` | Delete a workflow |
+| POST | `/api/workflows/validate` | Validate a workflow draft |
+| POST | `/api/workflows/{id}/evaluate` | Evaluate a saved workflow |
+| POST | `/api/workflows/evaluate` | Evaluate a workflow draft |
+| GET | `/api/test-cases` | List test cases |
+| GET | `/api/test-cases/{id}` | Read a test case |
+| POST | `/api/test-cases` | Create a test case |
+| PUT | `/api/test-cases/{id}` | Replace a test case |
+| DELETE | `/api/test-cases/{id}` | Delete a test case |
 
-Missing records return `404`. Invalid saves, invalid evaluation inputs and malformed JSON return `400`. Deleting a referenced rule returns `409` with its referencing workflows. Editing a rule in a way that would invalidate a saved workflow also returns `409`. Definition and input issues carry a `code`, `path`, `message`, and, where available, a `ruleId`. An engine error appears on its rule result and in the evaluation report's `errors` array.
+### Create and validate
 
-### Create a rule and workflow
+Send this rule to `POST /api/rules`.
 
-Send this example to `POST /api/rules`.
-
-~~~json
+```json
 {
   "name": "Light parcel",
-  "description": "A parcel under 50 units of weight",
+  "description": "Route parcels under 50 units of weight",
   "successEvent": "Use standard shipping",
   "errorMessage": "Check heavy parcel routing",
-  "condition": { "field": "Weight", "type": "number", "operator": "lt", "value": 50 }
+  "condition": {
+    "field": "Weight",
+    "type": "number",
+    "operator": "lt",
+    "value": 50
+  }
 }
-~~~
+```
 
-Use the returned rule `id` in a workflow definition. Send the same definition to `POST /api/workflows/validate` to preview it or to `POST /api/workflows` to save it.
+Use the returned rule ID in this workflow. Send it to `POST /api/workflows/validate` for validation or `POST /api/workflows` to save it.
 
-~~~json
+```json
 {
   "name": "Shipping",
   "description": "Select a shipping route",
   "ruleIds": ["b4e32715-549d-4878-9c19-e386ca44e2da"]
 }
-~~~
+```
 
-A valid report includes `valid: true`, `errors`, `warnings`, and `engineWorkflow`. The latter contains the generated Microsoft RulesEngine workflow object. An empty rule list is valid and returns an `empty_workflow` warning. A missing association produces a report like this.
+The validation report contains `valid`, `errors`, `warnings` and `engineWorkflow`. A valid report includes the generated workflow. An empty rule list is valid with a warning. Issues include a code, path, message and, where applicable, a rule ID.
 
-~~~json
-{
-  "valid": false,
-  "errors": [
-    {
-      "code": "missing_rule",
-      "path": "ruleIds[0]",
-      "message": "The referenced rule does not exist.",
-      "ruleId": "b4e32715-549d-4878-9c19-e386ca44e2da"
-    }
-  ],
-  "warnings": [],
-  "engineWorkflow": null
-}
-~~~
+To preview edits to associated rules, include `ruleOverrides` in the draft. Each override is a full rule definition with the ID of an associated stored rule. Save rule changes separately through the rule API.
 
 ### Evaluate
 
-Use the workflow ID returned when you save Shipping. Send this body to `POST /api/workflows/{id}/evaluate`.
+Send this body to `POST /api/workflows/{id}/evaluate`, using the saved Shipping workflow ID.
 
-~~~json
+```json
 { "input": { "Weight": 25 } }
-~~~
+```
 
-A successful response includes one entry per rule.
+An illustrative response
 
-~~~json
+```json
 {
   "workflowId": "04945f42-acde-46d1-a6b2-423e9b110b78",
   "workflowName": "Shipping",
@@ -149,38 +253,49 @@ A successful response includes one entry per rule.
   ],
   "errors": []
 }
-~~~
+```
 
-For a draft run, send `{"workflow":{"name":"Shipping","ruleIds":[...]}, "input":{"Weight":25}}` to `POST /api/workflows/evaluate`. The optional `workflow.ruleOverrides` array accepts full edited rule definitions whose IDs identify associated stored rules. Validation accepts the same optional array at the root of its workflow definition. Previews are temporary. To persist an override, update its rule through the rule API.
+For an unsaved draft, send a `workflow` object and `input` to `POST /api/workflows/evaluate`.
 
-### Test Purchase Approval with named inputs
-
-Create a workflow for grouped Purchase Approval. Paste this sample into **Sample input**, or build the same two groups in **Test cases**. Save them together as one case, then choose **Use in test**.
-
-~~~json
-[
-  { "InputRuleName": "purchase", "Parameters": { "Amount": 800, "Currency": "CAD" } },
-  { "InputRuleName": "requester", "Parameters": { "Profile": { "IsActive": true } } }
-]
-~~~
-
-Use **Add rule** and **Create a rule** to start **Auto-approve active requester**. In **Properties**, select `purchase.Amount` from **Choose a sample field**, set it to **less than** `1000`, and convert that condition to an AND group. For the second comparison, choose `requester.Profile.IsActive`, select **equals**, and set the value to `true`. Set **On match** to `Auto-approve`, save the rule and workflow, and run the test. The grouped case matches. Changing `IsActive` to `false` makes the rule miss. The original Purchase Approval workflow still accepts `{"Amount":800}`.
-
-For the API, the two comparisons have these shapes.
-
-~~~json
+```json
 {
-  "logic": "and",
-  "children": [
-    { "inputGroup": "purchase", "field": "Amount", "type": "number", "operator": "lt", "value": 1000 },
-    { "inputGroup": "requester", "field": "Profile.IsActive", "type": "boolean", "operator": "eq", "value": true }
-  ]
+  "workflow": {
+    "name": "Shipping",
+    "ruleIds": ["b4e32715-549d-4878-9c19-e386ca44e2da"]
+  },
+  "input": { "Weight": 25 }
 }
-~~~
+```
 
-Send the array as `input` when creating or evaluating a case. You can run a saved case directly with `{"testCaseId":"<case-id>"}` on a saved workflow's evaluation endpoint.
+A draft can also include `workflow.ruleOverrides`. For a saved test case, replace `input` with `"testCaseId": "<case-id>"`. Supply one or the other.
 
-## Supported expressions and security
+### Save a test case
+
+Send this to `POST /api/test-cases`.
+
+```json
+{
+  "name": "Light parcel sample",
+  "input": { "Weight": 25 }
+}
+```
+
+The `input` may also be a named-input array. Cases can be reused across workflows as long as the required fields and types match.
+
+### Responses and errors
+
+| Status | Meaning |
+| --- | --- |
+| 200 | Read, update, validation report or evaluation report |
+| 201 | Created, with a Location header |
+| 204 | Deleted |
+| 400 | Invalid definition, malformed request or invalid evaluation input |
+| 404 | Requested resource or test case not found |
+| 409 | A rule is still referenced, or a rule update would invalidate a saved workflow |
+
+A rule that does not match returns `passed: false` with its configured failure message. This is a normal evaluation result. Engine errors are reported separately on the rule result and in the report's `errors` array. Check `valid` in a validation response even when the HTTP status is 200.
+
+## Conditions and input format
 
 | Type | Operators | Example values |
 | --- | --- | --- |
@@ -188,17 +303,43 @@ Send the array as `input` when creating or evaluating a case. You can run a save
 | `string` | `eq`, `ne` | `"East"`, `""` |
 | `boolean` | `eq`, `ne` | `true`, `false` |
 
-Comparisons name either a flat input field or a field within an `inputGroup`. A named field can use up to five dot-separated path segments. Group names and segments are case-sensitive and start with an ASCII letter, followed by up to 39 ASCII letters, digits or underscores. A field needs consistent spelling and type across the workflow. Studio binds each named leaf to a typed engine parameter. Engine JSON uses `group_` followed by the length and text of each path segment, such as `group_8_purchase6_Amount`. Logical groups have the form `{"logic":"and","children":[...]}` or `{"logic":"or","children":[...]}`. A logical group has 2–12 children, a rule has at most 64 nodes across 5 levels, and a workflow can reference up to 50 unique rules. Numbers use .NET decimal semantics on the server. The visual threshold and test case editors use browser number precision when reading JSON. The API accepts full decimal values within the .NET decimal range. Strings are limited to 512 UTF-16 code units and compare case-sensitively.
+A comparison names a flat field or a field within an `inputGroup`. For named inputs, fields may contain up to five dot-separated segments. Group names and field segments start with an ASCII letter and contain up to 40 ASCII letters, digits or underscores. Use consistent spelling and types across the workflow. Input field names and string comparisons are case-sensitive.
 
-Evaluation accepts a JSON object or an array of up to 32 named inputs. An object can mix flat values with named groups as properties, such as `{"Amount":800,"requester":{"Profile":{"IsActive":true}}}`. Supply all referenced fields, even when a logical group could short-circuit. Extra values are ignored. Duplicate groups or keys, missing fields, and wrong types produce explicit errors. Nested objects can contain selectable number, text, and boolean fields. Dates remain strings, and arrays cannot be traversed by a condition.
+Logical groups use `logic` and `children` with 2–12 children per group. A rule supports up to 64 condition nodes across five levels. A workflow supports up to 50 unique rule references.
 
-Studio accepts structured conditions only. The server validates fields and operators and escapes string literals before producing engine expressions. The API rejects unknown properties and does not accept raw lambdas, function calls, engine actions, custom types, or full engine JSON imports. The generated engine JSON is for inspection or trusted integration. Studio is intended for local development and runs without identity or access controls. Keep its HTTP listener on loopback and use sample data.
+```json
+{
+  "logic": "and",
+  "children": [
+    { "inputGroup": "purchase", "field": "Amount", "type": "number", "operator": "lt", "value": 1000 },
+    { "inputGroup": "requester", "field": "Profile.IsActive", "type": "boolean", "operator": "eq", "value": true }
+  ]
+}
+```
 
-## Tests
+Evaluation accepts a JSON object or an array of up to 32 named inputs. An object may mix flat fields and named groups, for example `{"Amount":800,"requester":{"Profile":{"IsActive":true}}}`. Provide every referenced field, even if a condition could short-circuit. Extra fields are ignored. Duplicate input keys or group names, missing fields and incorrect types produce validation errors. Arrays cannot be traversed by a condition.
 
-~~~sh
+Numbers use .NET decimal semantics on the server. Browser editors use JavaScript number precision, so use the API for values that require more precision. Strings are limited to 512 UTF-16 code units.
+
+Studio generates expressions from validated conditions. Flat fields bind to parameters such as `field_Amount`. Named fields use length-prefixed segments, such as `group_8_purchase6_Amount`. Generated JSON is available for inspection and trusted integration. The API does not accept raw lambdas, engine actions, custom types or full engine JSON imports.
+
+## Storage and security
+
+The JSON store contains `rules`, `workflows` and `testCases`. Writes use a temporary file and atomic replacement. Mutations and reference checks are serialized within a single process. Run only one Studio process per store.
+
+Back up the store by copying the JSON file. Stop Studio before restoring or replacing it. Invalid stored definitions cause startup to fail; restore a valid backup to recover. A store upgrade can add the Finance Manager example once to an older store.
+
+Studio is intended for local development. It has no authentication, authorization or tenant isolation. Keep the listener on loopback and use sample data. Before exposing it to a network, add appropriate access controls, transport security, request protections and operational storage controls. Review the generated expressions and input restrictions before integrating with production systems.
+
+## Build and test
+
+```sh
 dotnet build MSRulesEngine.Demo.slnx
 dotnet test MSRulesEngine.Demo.slnx
-~~~
+```
 
-The xUnit integration suite starts the Razor Pages application with isolated JSON stores. It exercises both CRUD APIs, association validation, referenced-rule protection, nested draft conditions, engine evaluation, typed input errors, concurrent writes, restart persistence, and all five Purchase Approval cases.
+The xUnit integration suite starts the application with isolated JSON stores. It covers resource CRUD, reference protection, workflow validation, draft evaluation, typed and named inputs, sample boundaries, persistence and concurrent reference updates.
+
+## License
+
+See [LICENSE.txt](LICENSE.txt) for the repository's MIT license text. Microsoft RulesEngine is a separate dependency with its own license. RulesEngine Studio is an independent project and is not an official Microsoft product.
