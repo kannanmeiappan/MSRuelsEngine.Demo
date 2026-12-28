@@ -367,7 +367,7 @@ dotnet test MSRulesEngine.Demo.slnx
 
 The xUnit integration suite starts the application with isolated JSON stores. It covers resource CRUD, reference protection, workflow validation, draft evaluation, typed and named inputs, sample boundaries, persistence and concurrent reference updates.
 
-## Contributing
+## Contributing to RulesEngine Studio
 
 Contributions, feedback and bug reports are welcome.
 
