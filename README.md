@@ -2,6 +2,8 @@
 
 RulesEngine Studio is a visual workspace and REST API for creating, validating and testing business rules using [Microsoft RulesEngine](https://github.com/microsoft/RulesEngine). Built with ASP.NET Core Razor Pages, it helps .NET developers manage reusable rules, compose workflows and inspect evaluation results.
 
+🚀 **[Try the Live Demo](https://msrulesengineeditor.azurewebsites.net/)**
+
 ![RulesEngine studio UI](docs/Rulesengine%20editor%20UI.png)
 
 ## Why RulesEngine Studio?
