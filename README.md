@@ -134,8 +134,6 @@ The human review and status updates are proposed consuming-application behavior.
 
 Select **Purchase Approval · Finance Manager** to explore a rule with six comparisons. It requires a purchase amount above 10,000, available budget, at least two quotes and an approved vendor. It also requires either capital equipment or a cross-border purchase.
 
-Open **Test cases** and load **Finance Manager · Capital equipment**, then select **Use in test** and **Run test**. The rule matches. Repeat with **Finance Manager · Domestic services** to see a non-match.
-
 A named sample can also be entered as JSON
 
 ```json
@@ -157,14 +155,14 @@ A named sample can also be entered as JSON
 ]
 ```
 
-**Test cases** stores the whole sample as one reusable case. The condition builder can select fields from the loaded sample, including nested named fields such as `requester.Profile.IsActive`.
+The condition builder can select fields from the loaded sample, including nested named fields such as `requester.Profile.IsActive`.
 
 ## How it works
 
 | Component | Responsibility |
 | --- | --- |
 | `Pages/` and `wwwroot/` | Razor workspace, visual editor, test panel and browser interactions |
-| `Studio/Definitions.cs` | Studio's rule, workflow, condition and test-case contracts |
+| `Studio/Definitions.cs` | Studio's rule, workflow, and conditions |
 | `Studio/StudioValidator.cs` | Validates definitions and generates typed RulesEngine expressions |
 | `Studio/StudioEvaluator.cs` and `InputPayload.cs` | Resolve sample fields and run the generated workflow through RulesEngine |
 | `Studio/StudioApi.cs` | Maps the JSON API endpoints |
@@ -194,11 +192,6 @@ All paths are relative to `http://localhost:5210`. Send JSON with `Content-Type:
 | POST | `/api/workflows/validate` | Validate a workflow draft |
 | POST | `/api/workflows/{id}/evaluate` | Evaluate a saved workflow |
 | POST | `/api/workflows/evaluate` | Evaluate a workflow draft |
-| GET | `/api/test-cases` | List test cases |
-| GET | `/api/test-cases/{id}` | Read a test case |
-| POST | `/api/test-cases` | Create a test case |
-| PUT | `/api/test-cases/{id}` | Replace a test case |
-| DELETE | `/api/test-cases/{id}` | Delete a test case |
 
 ### Create and validate
 
@@ -272,20 +265,7 @@ For an unsaved draft, send a `workflow` object and `input` to `POST /api/workflo
 }
 ```
 
-A draft can also include `workflow.ruleOverrides`. For a saved test case, replace `input` with `"testCaseId": "<case-id>"`. Supply one or the other.
-
-### Save a test case
-
-Send this to `POST /api/test-cases`.
-
-```json
-{
-  "name": "Light parcel sample",
-  "input": { "Weight": 25 }
-}
-```
-
-The `input` may also be a named-input array. Cases can be reused across workflows as long as the required fields and types match.
+A draft can also include `workflow.ruleOverrides`. 
 
 ### Responses and errors
 
@@ -295,7 +275,7 @@ The `input` may also be a named-input array. Cases can be reused across workflow
 | 201 | Created, with a Location header |
 | 204 | Deleted |
 | 400 | Invalid definition, malformed request or invalid evaluation input |
-| 404 | Requested resource or test case not found |
+| 404 | Requested resource not found |
 | 409 | A rule is still referenced, or a rule update would invalidate a saved workflow |
 
 A rule that does not match returns `passed: false` with its configured failure message. This is a normal evaluation result. Engine errors are reported separately on the rule result and in the report's `errors` array. Check `valid` in a validation response even when the HTTP status is 200.
@@ -357,7 +337,7 @@ The generated JSON is available for inspection and integration. Studio does not 
 
 ## Storage and security
 
-RulesEngine Studio stores rules, workflows and test cases in `App_Data/studio.json` by default.
+RulesEngine Studio stores rules, workflows in `App_Data/studio.json` by default.
 
 Writes use a temporary file and atomic replacement. Mutations and reference checks are serialized within a single process. Run only one Studio process per store.
 
