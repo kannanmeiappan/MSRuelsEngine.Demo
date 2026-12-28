@@ -1,10 +1,22 @@
 # RulesEngine Studio
 
-A visual workspace and API for building, validating and testing workflows with [Microsoft RulesEngine](https://github.com/microsoft/RulesEngine).
-
-RulesEngine Studio translates structured conditions into structured JSON expressions. Select a workflow, edit its reusable rules, supply sample input and see which rules match. The included Purchase Approval examples demonstrate routing recommendations. Studio does not collect human approvals or execute the recommended actions.
+RulesEngine Studio is a visual workspace and REST API for creating, validating and testing business rules using [Microsoft RulesEngine](https://github.com/microsoft/RulesEngine). Built with ASP.NET Core Razor Pages, it helps .NET developers manage reusable rules, compose workflows and inspect evaluation results.
 
 ![RulesEngine studio UI](docs/Rulesengine%20editor%20UI.png)
+
+## Why RulesEngine Studio?
+
+Microsoft RulesEngine provides a powerful way to evaluate business rules in .NET applications. RulesEngine Studio adds a visual workspace for creating, organizing, validating and testing those rules.
+
+For .NET developers, Studio provides a way to
+
+- Maintain reusable business rules across workflows.
+- Build conditions visually using AND/OR groups.
+- Test business scenarios with sample data before integrating rules into an application.
+- Inspect generated RulesEngine definitions.
+- Integrate rule management and evaluation through REST APIs.
+
+The Purchase Approval examples demonstrate how these capabilities work together.
 
 ## Tech stack
 
@@ -17,6 +29,25 @@ RulesEngine Studio translates structured conditions into structured JSON express
 | Rule evaluation | Microsoft RulesEngine 6.0.1 |
 | Serialization and storage | System.Text.Json, local JSON file |
 | Testing | xUnit, ASP.NET Core WebApplicationFactory |
+
+## Requirements
+
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+- A modern browser
+- NuGet access to restore dependencies on the first build
+
+## Run locally
+
+From the repository root, run
+
+```sh
+dotnet restore MSRulesEngine.Demo.slnx
+dotnet run --project MSRulesEngine.Demo.csproj --launch-profile http
+```
+
+Open [http://localhost:5210](http://localhost:5210/). The HTTP launch profile binds to localhost. On first startup, Studio creates `App_Data/studio.json` and seeds the example workflows and test cases.
+
+To use a different store, set `Studio:StoragePath` in configuration or use the `Studio__StoragePath` environment variable. Relative paths resolve from the application content root.
 
 ## Architecture at a glance
 
@@ -65,34 +96,6 @@ flowchart TB
 
 The visual editor sends structured definitions and sample inputs to the APIs. Validation builds the engine workflow, and evaluation binds the required input values before calling RulesEngine. The repository stores reusable definitions and test cases in a local JSON file. Evaluation results return to the browser for display on the canvas.
 
-## What you can do
-
-- Create, edit and delete rules, workflows and reusable test cases.
-- Build comparisons and nested AND/OR groups in the visual editor.
-- Attach and reorder rules on the workflow canvas.
-- Validate a draft and inspect the generated RulesEngine workflow JSON.
-- Test saved workflows or unsaved edits with flat or named JSON inputs.
-- Inspect each rule's result and highlight matching rules on the canvas.
-
-## Requirements
-
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
-- A modern browser
-- NuGet access to restore dependencies on the first build
-
-## Run locally
-
-From the repository root, run
-
-```sh
-dotnet restore MSRulesEngine.Demo.slnx
-dotnet run --project MSRulesEngine.Demo.csproj --launch-profile http
-```
-
-Open [http://localhost:5210](http://localhost:5210/). The HTTP launch profile binds to localhost. On first startup, Studio creates `App_Data/studio.json` and seeds the example workflows and test cases.
-
-To use a different store, set `Studio:StoragePath` in configuration or use the `Studio__StoragePath` environment variable. Relative paths resolve from the application content root.
-
 ## Explore the workspace
 
 1. Select **Purchase Approval** in the workflow library. Choose a rule on the canvas to edit its conditions and its **On match** and **On no match** messages in **Properties**.
@@ -117,7 +120,7 @@ The basic example uses a flat input object with the case-sensitive field `Amount
 
 The manager rule includes both boundary values. **Use field defaults** generates starter values such as zero for numbers. Edit the sample amount to try a different route.
 
-### Purchase Approval decision flow
+### Purchase Approval - Reference Architecture (HLD)
 
 The cross-functional flow below shows how a consuming approval application could use Studio's routing recommendations.
 
@@ -323,15 +326,55 @@ Evaluation accepts a JSON object or an array of up to 32 named inputs. An object
 
 Numbers use .NET decimal semantics on the server. Browser editors use JavaScript number precision, so use the API for values that require more precision. Strings are limited to 512 UTF-16 code units.
 
-Studio generates expressions from validated conditions. Flat fields bind to parameters such as `field_Amount`. Named fields use length-prefixed segments, such as `group_8_purchase6_Amount`. Generated JSON is available for inspection and trusted integration. The API does not accept raw lambdas, engine actions, custom types or full engine JSON imports.
+### Generated expressions and parameter binding
+
+Studio generates RulesEngine expressions from validated conditions.
+
+Flat fields bind to typed parameters such as `field_Amount`. Named fields use length-prefixed segments, such as `group_8_purchase6_Amount`.
+
+For example, this condition
+
+```json
+{
+  "field": "Amount",
+  "type": "number",
+  "operator": "lt",
+  "value": 1000
+}
+```
+
+generates the expression
+
+```text
+field_Amount < 1000
+```
+
+Applications that execute the generated workflow directly with Microsoft RulesEngine must provide matching parameter names and compatible .NET types.
+
+For example, `field_Amount` can be supplied as a decimal using a `RuleParameter`. Studio handles parameter binding automatically when evaluation runs through its API.
+
+The generated JSON is available for inspection and integration. Studio does not accept raw lambdas, engine actions, custom types or full engine JSON imports.
 
 ## Storage and security
 
-The JSON store contains `rules`, `workflows` and `testCases`. Writes use a temporary file and atomic replacement. Mutations and reference checks are serialized within a single process. Run only one Studio process per store.
+RulesEngine Studio stores rules, workflows and test cases in `App_Data/studio.json` by default.
 
-Back up the store by copying the JSON file. Stop Studio before restoring or replacing it. Invalid stored definitions cause startup to fail; restore a valid backup to recover. A store upgrade can add the Finance Manager example once to an older store.
+Writes use a temporary file and atomic replacement. Mutations and reference checks are serialized within a single process. Run only one Studio process per store.
 
-Studio is intended for local development. It has no authentication, authorization or tenant isolation. Keep the listener on loopback and use sample data. Before exposing it to a network, add appropriate access controls, transport security, request protections and operational storage controls. Review the generated expressions and input restrictions before integrating with production systems.
+To back up the workspace, copy the JSON file. Stop Studio before restoring or replacing it. Invalid stored definitions cause startup to fail. Restore a valid backup to recover.
+
+A store upgrade can add the Finance Manager example once to an older store.
+
+Studio has no authentication, authorization or tenant isolation. Keep the listener on loopback and use sample data. Network deployments require additional security and operational controls.
+
+## Limitations
+
+RulesEngine Studio currently targets local development, experimentation and integration testing.
+
+- **Approval orchestration:** Workflows return routing recommendations. Consuming applications must implement human approval tasks, assignments and escalations if required.
+- **Expression support:** The editor supports typed comparisons and nested AND/OR groups. Advanced custom expressions and engine actions are outside the current scope.
+- **Workflow evaluation:** Rules evaluate independently. Multiple rules can match a request.
+- **Production readiness:** Authentication, authorization, tenant isolation and production-grade persistence require additional implementation.
 
 ## Build and test
 
@@ -341,6 +384,21 @@ dotnet test MSRulesEngine.Demo.slnx
 ```
 
 The xUnit integration suite starts the application with isolated JSON stores. It covers resource CRUD, reference protection, workflow validation, draft evaluation, typed and named inputs, sample boundaries, persistence and concurrent reference updates.
+
+## Contributing
+
+Contributions, feedback and bug reports are welcome.
+
+For bugs or feature requests, please open a GitHub issue with a clear description and, where possible, steps to reproduce the behavior.
+
+To propose a code change
+
+1. Fork the repository and create a feature branch.
+2. Make your changes and add or update tests where appropriate.
+3. Run `dotnet build MSRulesEngine.Demo.slnx` and `dotnet test MSRulesEngine.Demo.slnx`.
+4. Submit a pull request describing the change and its purpose.
+
+Keep changes focused and preserve the project's lightweight architecture.
 
 ## License
 
